@@ -1,7 +1,7 @@
 [project]
 name = "nyctlcproject"
 version = "0.1.0"
-description = "Add your description here"
+description = "A data project using the NYC TLC yellow taxi data."
 readme = "README.md"
 authors = [
     { name = "Mark Gonzalez", email = "markcgonzo@gmail.com" }
@@ -9,7 +9,9 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "duckdb>=2.0.1",
+    "pandera[polars]>=0.36.0",
     "polars[pandas,pyarrow]>=2.2.0",
+    "pydantic>=2.14.4",
 ]
 
 [project.scripts]

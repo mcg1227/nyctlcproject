@@ -1,4 +1,7 @@
+from datetime import datetime
+
 import duckdb
+import pandera.polars as pa
 import polars as pl
 
 from .config import data_path
@@ -43,7 +46,7 @@ def nonzero_trips(month: str) -> pl.DataFrame:
         improvement_surcharge,
         congestion_surcharge,
         cbd_congestion_fee,
-        airport_fee,
+        Airport_fee,
         extra,
         mta_tax,
         tip_amount,
@@ -54,4 +57,30 @@ def nonzero_trips(month: str) -> pl.DataFrame:
     if tripsdat is None:
         raise ValueError("Query did not return a relation.")
     trips = tripsdat.pl()
-    return trips
+
+    # Pandera schema for validation
+    schema = pa.DataFrameSchema(
+        {
+            "trip_distance": pa.Column(float),
+            "tpep_pickup_datetime": pa.Column(datetime),
+            "tpep_dropoff_datetime": pa.Column(datetime),
+            "passenger_count": pa.Column(int, nullable=True),
+            "RatecodeID": pa.Column(int, nullable=True),
+            "PULocationID": pa.Column(int, coerce=True),
+            "DOLocationID": pa.Column(int, coerce=True),
+            "payment_type": pa.Column(int, coerce=True),
+            "fare_amount": pa.Column(float),
+            "tolls_amount": pa.Column(float),
+            "improvement_surcharge": pa.Column(float),
+            "congestion_surcharge": pa.Column(float, nullable=True),
+            "cbd_congestion_fee": pa.Column(float, nullable=True),
+            "Airport_fee": pa.Column(float, nullable=True),
+            "extra": pa.Column(float, nullable=True),
+            "mta_tax": pa.Column(float),
+            "tip_amount": pa.Column(float),
+            "total_amount": pa.Column(float),
+        },
+    )
+
+    validated_trips = schema.validate(trips)
+    return validated_trips
