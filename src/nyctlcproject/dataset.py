@@ -11,16 +11,13 @@ from .config import data_path
 def count_stats(month: str) -> pl.DataFrame:
     month_data = data_path + f"yellow_tripdata_2025-{month}.parquet"
     countsdat = duckdb.sql(f"""
-    WITH trip_counts AS (
-        SELECT
-            COUNT(*) AS total_trips,
-            COUNT(*) FILTER (WHERE trip_distance = 0) AS zero_distance,
-            COUNT(*) FILTER (WHERE tpep_pickup_datetime >= tpep_dropoff_datetime) AS zero_time,
-            COUNT(*) FILTER (WHERE trip_distance = 0 AND tpep_pickup_datetime >= tpep_dropoff_datetime) AS zero_trip
-        FROM read_parquet('{month_data}')
-    )
-    SELECT total_trips, zero_distance, zero_time, zero_trip, total_trips - (zero_distance + zero_time) AS valid_trips
-    FROM trip_counts
+    SELECT
+        COUNT(*) AS total_trips,
+        COUNT(*) FILTER (WHERE trip_distance = 0) AS zero_distance,
+        COUNT(*) FILTER (WHERE tpep_pickup_datetime >= tpep_dropoff_datetime) AS zero_time,
+        COUNT(*) FILTER (WHERE trip_distance != 0 AND tpep_pickup_datetime < tpep_dropoff_datetime) AS valid_trips,
+        COUNT(*) FILTER (WHERE trip_distance = 0 OR tpep_pickup_datetime >= tpep_dropoff_datetime) AS invalid_trips
+    FROM read_parquet('{month_data}')
     """)
     if countsdat is None:
         raise ValueError("Query did not return a relation.")
@@ -33,6 +30,7 @@ def nonzero_trips(month: str) -> pl.DataFrame:
     month_data = data_path + f"yellow_tripdata_2025-{month}.parquet"
     tripsdat = duckdb.sql(f"""
     SELECT
+        VendorID,
         trip_distance,
         tpep_pickup_datetime,
         tpep_dropoff_datetime,
@@ -52,7 +50,7 @@ def nonzero_trips(month: str) -> pl.DataFrame:
         tip_amount,
         total_amount
     FROM read_parquet('{month_data}')
-    WHERE trip_distance = 0 OR tpep_pickup_datetime >= tpep_dropoff_datetime
+    WHERE trip_distance != 0 AND tpep_pickup_datetime < tpep_dropoff_datetime
     """)
     if tripsdat is None:
         raise ValueError("Query did not return a relation.")
@@ -61,6 +59,7 @@ def nonzero_trips(month: str) -> pl.DataFrame:
     # Pandera schema for validation
     schema = pa.DataFrameSchema(
         {
+            "VendorID": pa.Column(int, coerce=True),
             "trip_distance": pa.Column(float),
             "tpep_pickup_datetime": pa.Column(datetime),
             "tpep_dropoff_datetime": pa.Column(datetime),

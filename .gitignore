@@ -6,8 +6,16 @@ dist/
 wheels/
 *.egg-info
 
+# Dev tool files
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
 # Virtual environments
 .venv
 
 # Large data files
 data/
+
+# Notebook checkpoints
+.ipynb_checkpoints/
